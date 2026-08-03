@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Acompanhamento da Tutoria — IEMA Pleno Colinas</title>
+<style>
+  :root{
+    --azul-rotulo:#DCE6F1;      /* células de rótulo */
+    --azul-secao:#C6D9F0;       /* faixas de seção */
+    --azul-borda:#8EAADB;       /* linhas da grade */
+    --azul-barra:#8DB4E2;       /* barras que emolduram o título */
+    --azul-btn:#2f5597;
+    --azul-btn-h:#3a68b5;
+    --foco:#FFF7D6;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:Arial,"Segoe UI",Helvetica,sans-serif;
+    background:#eef1f5;color:#111;
+  }
+
+  /* ===================== BARRA DE FERRAMENTAS ===================== */
+  .toolbar{
+    position:sticky;top:0;z-index:50;
+    background:#fff;border-bottom:2px solid #d5dbe4;
+    padding:8px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+    box-shadow:0 2px 6px rgba(0,0,0,.06);
+  }
+  .toolbar select{
+    min-width:230px;max-width:340px;padding:7px 8px;font-size:13px;
+    border:1px solid #b9c2cf;border-radius:6px;background:#fbfcfe;
+  }
+  .toolbar button{
+    padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer;
+    border:1px solid transparent;border-radius:6px;color:#fff;background:var(--azul-btn);
+  }
+  .toolbar button:hover{background:var(--azul-btn-h);}
+  .toolbar button.sec{background:#5a6473;}
+  .toolbar button.sec:hover{background:#6b7686;}
+  .toolbar button.danger{background:#b23b3b;}
+  .toolbar button.danger:hover{background:#c34747;}
+  .toolbar .sep{width:1px;height:26px;background:#d5dbe4;margin:0 2px;}
+  .toolbar #status{font-size:12px;color:#2f7d32;margin-left:4px;min-height:16px;}
+  .dica{width:100%;font-size:11px;color:#66707d;margin-top:2px;}
+
+  /* ===================== FOLHA (ÁREA IMPRIMÍVEL) ===================== */
+  .rolagem{overflow-x:auto;padding:16px 8px 60px;}
+  .folha{
+    background:#fff;width:210mm;max-width:100%;margin:0 auto;
+    padding:12mm 12mm;box-shadow:0 3px 16px rgba(0,0,0,.14);
+  }
+
+  /* Cabeçalho institucional */
+  .cabecalho{display:flex;align-items:center;gap:12px;}
+  .logo-slot{
+    width:80px;height:66px;flex:0 0 auto;border:1px dashed #c7d0dc;border-radius:4px;
+    display:flex;align-items:center;justify-content:center;text-align:center;
+    font-size:8px;color:#9aa4b1;cursor:pointer;position:relative;overflow:hidden;background:#fafbfd;
+  }
+  .logo-slot img{width:100%;height:100%;object-fit:contain;}
+  .logo-slot .ph{padding:2px;line-height:1.2;}
+
+  /* Lacuna da foto 3x4 do aluno + container da identificação */
+  .ident-wrap{display:flex;gap:8px;align-items:flex-start;margin-bottom:10px;}
+  .ident-wrap > table{flex:1;margin-bottom:0;}
+  .foto-slot{
+    flex:0 0 auto;width:35mm;aspect-ratio:3/4;position:relative;overflow:hidden;
+    border:1px solid var(--azul-borda);background:#fafbfd;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;text-align:center;
+  }
+  .foto-ph{font-size:9px;color:#9aa4b1;line-height:1.4;padding:4px;}
+  .foto-ph b{font-size:10px;letter-spacing:.3px;}
+  .foto-ph small{font-size:8px;font-style:italic;}
+  .foto-img{width:100%;height:100%;object-fit:cover;display:block;}
+  .foto-rem{
+    position:absolute;top:3px;right:3px;width:18px;height:18px;line-height:16px;padding:0;
+    border:none;border-radius:50%;background:rgba(178,59,59,.9);color:#fff;
+    font-size:14px;font-weight:bold;cursor:pointer;
+  }
+  .foto-rem:hover{background:#b23b3b;}
+  .cabecalho .orgao{flex:1;text-align:center;font-size:11px;line-height:1.35;color:#111;}
+  .cabecalho .orgao b{font-size:11px;}
+
+  .barra{height:6px;background:var(--azul-barra);margin:8px 0;}
+  .titulo{
+    text-align:center;font-weight:bold;font-size:15px;letter-spacing:.3px;
+    padding:4px 0;margin:0;
+  }
+
+  /* Tabelas */
+  table{width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:10px;}
+  td,th{
+    border:1px solid var(--azul-borda);padding:2px 5px;font-size:12px;
+    vertical-align:middle;word-wrap:break-word;overflow-wrap:anywhere;
+  }
+  .rotulo{background:var(--azul-rotulo);font-weight:bold;}
+  .secao{
+    background:var(--azul-secao);font-weight:bold;text-align:center;
+    text-transform:uppercase;letter-spacing:.3px;font-size:12px;
+  }
+  .disc{background:#fff;text-align:left;font-weight:normal;}
+  .bloq{background:#f4f6fa;text-align:center;color:#8a93a0;}
+  .c{text-align:center;}
+
+  /* Campos editáveis: sem moldura própria (a célula fornece a borda) */
+  input.campo{
+    width:100%;border:none;background:transparent;font:inherit;color:inherit;
+    padding:2px;outline:none;
+  }
+  input.campo.c{text-align:center;}
+  input.campo[readonly]{cursor:default;}
+  input.campo::placeholder{color:#aab;font-style:italic;}
+  select.campo{
+    width:100%;border:none;background-color:transparent;font:inherit;color:inherit;
+    padding:2px 16px 2px 2px;outline:none;cursor:pointer;
+    -webkit-appearance:none;-moz-appearance:none;appearance:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23667'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 4px center;background-size:9px;
+  }
+  select.campo.c{text-align:center;text-align-last:center;}
+  select.campo:focus{background-color:var(--foco);}
+  input.campo.nota.abaixo{color:#d10000;font-weight:bold;}
+  .multiline{
+    min-height:20px;width:100%;padding:2px;font:inherit;color:inherit;outline:none;
+    white-space:pre-wrap;word-break:break-word;
+  }
+  input.campo:focus,.multiline:focus{background:var(--foco);}
+  .alto{min-height:88px;}
+  .medio{min-height:50px;}
+
+  /* Células marcáveis (SIM/NÃO, INDIVIDUAL/COLETIVA) */
+  .marcavel{cursor:pointer;text-align:center;font-weight:bold;user-select:none;}
+  .marcavel:hover{background:#eef4ff;}
+  .marcavel.marcado{color:#111;}
+
+  .add-linha{border:none;background:transparent;text-align:center;}
+  .add-linha button{
+    font-size:11px;padding:4px 10px;border:1px solid var(--azul-borda);
+    background:#f2f6fc;border-radius:5px;cursor:pointer;color:#2f5597;font-weight:600;
+  }
+  .add-linha button:hover{background:#e6eefb;}
+  .rem{cursor:pointer;color:#b23b3b;font-weight:bold;text-align:center;user-select:none;}
+  .rem:hover{color:#d23;}
+
+  /* ===================== IMPRESSÃO ===================== */
+  @media print{
+    body{background:#fff;}
+    .toolbar,.no-print{display:none !important;}
+    .rolagem{overflow:visible;padding:0;}
+    .folha{box-shadow:none;margin:0;width:auto;max-width:none;padding:0;}
+    input.campo:focus,.multiline:focus{background:transparent;}
+    select.campo{background-image:none;padding-right:2px;}
+    select.campo:focus{background-color:transparent;}
+    .marcavel:hover{background:transparent;}
+    table{page-break-inside:auto;}
+    tr{page-break-inside:avoid;}
+    .evitar-quebra{page-break-inside:avoid;}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    @page{size:A4 portrait;margin:12mm;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ===================== BARRA DE FERRAMENTAS ===================== -->
+<div class="toolbar no-print">
+  <select id="seletor" title="Tutorandos salvos">
+    <option value="">— selecionar tutorando(a) salvo(a) —</option>
+  </select>
+  <button id="btnNovo" class="sec" title="Limpar a ficha para um novo tutorando">Novo</button>
+  <button id="btnSalvar" title="Salvar / atualizar o registro atual">Salvar</button>
+  <button id="btnExcluir" class="danger" title="Excluir o registro selecionado">Excluir</button>
+  <span class="sep"></span>
+  <button id="btnExportar" class="sec" title="Baixar backup (.json) de todos os registros">Exportar</button>
+  <button id="btnImportar" class="sec" title="Restaurar registros de um backup (.json)">Importar</button>
+  <input type="file" id="fileImport" accept="application/json" style="display:none">
+  <span class="sep"></span>
+  <button id="btnImprimir" title="Imprimir / salvar em PDF (espelho do formulário)">Imprimir</button>
+  <span id="status"></span>
+  <div class="dica">Dica: clique nas caixas de logo do cabeçalho para inserir as imagens oficiais (ficam salvas). Use “Exportar” periodicamente como backup.</div>
+</div>
+
+<div class="rolagem">
+<div class="folha" id="folha">
+
+  <!-- ===== Cabeçalho ===== -->
+  <div class="cabecalho">
+    <div class="logo-slot" data-logo="esq"><div class="ph">Clique para<br>inserir logo<br>IEMA</div></div>
+    <div class="orgao">
+      <b>GOVERNO DO ESTADO DO MARANHÃO</b><br>
+      SECRETARIA DE ESTADO E EDUCAÇÃO<br>
+      INSTITUTO ESTADUAL DE EDUCAÇÃO, CIÊNCIA E TECNOLOGIA DO MARANHÃO – IEMA<br>
+      DIRETORIA ADJUNTA PEDAGÓGICA
+    </div>
+    <div class="logo-slot" data-logo="dir"><div class="ph">Clique para<br>inserir brasão<br>do Maranhão</div></div>
+  </div>
+
+  <div class="barra"></div>
+  <h1 class="titulo">ACOMPANHAMENTO DA TUTORIA – IEMA PLENO COLINAS</h1>
+  <div class="barra"></div>
+
+  <!-- ===== Dados de identificação (com foto 3x4) ===== -->
+  <div class="ident-wrap evitar-quebra">
+  <div class="foto-slot" data-foto="aluno">
+    <div class="foto-ph"><b>FOTO 3&times;4</b><br><small class="no-print">clique para inserir</small></div>
+  </div>
+  <table>
+    <colgroup><col style="width:32%"><col style="width:34%"><col style="width:12%"><col style="width:22%"></colgroup>
+    <tr>
+      <td class="rotulo">TUTORANDO(A)</td><td><input class="campo" data-field="tutorando"></td>
+      <td class="rotulo c">IDADE</td><td><input class="campo c" data-field="idade"></td>
+    </tr>
+    <tr>
+      <td class="rotulo">CURSO</td><td><input class="campo" data-field="curso" readonly placeholder="definido pela turma"></td>
+      <td class="rotulo c">TURMA</td><td><select class="campo c" data-field="turma">
+        <option value=""></option>
+        <option>101</option><option>102</option><option>103</option><option>104</option>
+        <option>201</option><option>202</option><option>203</option><option>204</option>
+        <option>301</option><option>302</option><option>303</option><option>304</option>
+      </select></td>
+    </tr>
+    <tr><td class="rotulo">PROFESSOR(A) TUTOR(A)</td><td colspan="3"><input class="campo" data-field="professor"></td></tr>
+    <tr><td class="rotulo">ELETIVA 1º SEMESTRE</td><td colspan="3"><input class="campo" data-field="eletiva1"></td></tr>
+    <tr><td class="rotulo">ELETIVA 2º SEMESTRE</td><td colspan="3"><input class="campo" data-field="eletiva2"></td></tr>
+    <tr><td class="rotulo">CLUBE DE PROTAGONISMO JUVENIL</td><td colspan="3"><input class="campo" data-field="clube"></td></tr>
+    <tr><td class="rotulo">SONHO 1º SEMESTRE</td><td colspan="3"><input class="campo" data-field="sonho1"></td></tr>
+    <tr><td class="rotulo">SONHO 2º SEMESTRE</td><td colspan="3"><input class="campo" data-field="sonho2"></td></tr>
+  </table>
+  </div>
+
+  <!-- ===== Aspectos sociais ===== -->
+  <table class="evitar-quebra">
+    <colgroup><col style="width:78%"><col style="width:11%"><col style="width:11%"></colgroup>
+    <tr><td class="secao">ASPECTOS SOCIAIS DO TUTORANDO</td><td class="rotulo c">SIM</td><td class="rotulo c">NÃO</td></tr>
+    <tr class="linha-social"><td>1 - Reside com seus pais?</td><td class="marcavel sim"></td><td class="marcavel nao"></td></tr>
+    <tr class="linha-social"><td>2 - Tem boa convivência com seus colegas de turma?</td><td class="marcavel sim"></td><td class="marcavel nao"></td></tr>
+    <tr class="linha-social"><td>3 - Se coloca à disposição para ajudar outras pessoas?</td><td class="marcavel sim"></td><td class="marcavel nao"></td></tr>
+    <tr class="linha-social"><td>4 - Consegue se comunicar com facilidade?</td><td class="marcavel sim"></td><td class="marcavel nao"></td></tr>
+  </table>
+
+  <!-- ===== Observações ===== -->
+  <table class="evitar-quebra">
+    <tr><td class="secao">Observações</td></tr>
+    <tr><td><div class="multiline alto" contenteditable="true" data-field="obsSociais"></div></td></tr>
+  </table>
+
+  <!-- ===== Aspectos pedagógicos ===== -->
+  <table class="evitar-quebra">
+    <colgroup><col style="width:32%"><col style="width:68%"></colgroup>
+    <tr><td class="secao" colspan="2">ASPECTOS PEDAGÓGICOS DO TUTORANDO</td></tr>
+    <tr>
+      <td class="rotulo">Suas maiores dificuldades (o que tem dificuldade em fazer ou aprender)</td>
+      <td><div class="multiline medio" contenteditable="true" data-field="dificuldades"></div></td>
+    </tr>
+    <tr>
+      <td class="rotulo">Suas habilidades (o que sabe e gosta de fazer)</td>
+      <td><div class="multiline medio" contenteditable="true" data-field="habilidades"></div></td>
+    </tr>
+  </table>
+
+  <!-- ===== Tutorias realizadas ===== -->
+  <table>
+    <colgroup><col style="width:14%"><col style="width:52%"><col style="width:12%"><col style="width:12%"><col style="width:10%"></colgroup>
+    <tr><td class="secao" colspan="5">TUTORIAS REALIZADAS</td></tr>
+    <tr>
+      <td class="rotulo c">DATA</td><td class="rotulo c">TEMÁTICA</td>
+      <td class="rotulo c">INDIVIDUAL</td><td class="rotulo c">COLETIVA</td><td class="rotulo c">TAM</td>
+    </tr>
+    <tbody id="tbodyTutorias"></tbody>
+    <tr class="no-print"><td class="add-linha" colspan="5"><button data-add="tutoria">+ Adicionar linha</button></td></tr>
+  </table>
+
+  <!-- ===== Observações por data ===== -->
+  <table>
+    <colgroup><col style="width:16%"><col style="width:84%"></colgroup>
+    <tr><td class="rotulo c">DATA</td><td class="rotulo c">OBSERVAÇÕES</td></tr>
+    <tbody id="tbodyObs"></tbody>
+    <tr class="no-print"><td class="add-linha" colspan="2"><button data-add="obs">+ Adicionar linha</button></td></tr>
+  </table>
+
+  <!-- ===== Premiações / projetos / eventos ===== -->
+  <table>
+    <colgroup><col style="width:16%"><col style="width:84%"></colgroup>
+    <tr><td class="secao" colspan="2">PREMIAÇÕES E/OU PARTICIPAÇÃO EM PROJETOS E/OU EVENTOS</td></tr>
+    <tr><td class="rotulo c">DATA</td><td class="rotulo c">CATEGORIA/DESCRIÇÃO</td></tr>
+    <tbody id="tbodyPremios"></tbody>
+    <tr class="no-print"><td class="add-linha" colspan="2"><button data-add="premio">+ Adicionar linha</button></td></tr>
+  </table>
+
+  <!-- ===== Desempenho escolar ===== -->
+  <table>
+    <colgroup><col style="width:36%"><col style="width:16%"><col style="width:16%"><col style="width:16%"><col style="width:16%"></colgroup>
+    <tr><td class="secao" colspan="5">ACOMPANHAMENTO DO DESEMPENHO ESCOLAR</td></tr>
+    <tr>
+      <td class="rotulo">Base Comum Curricular</td>
+      <td class="rotulo c">1º Período</td><td class="rotulo c">2º Período</td>
+      <td class="rotulo c">3º Período</td><td class="rotulo c">4º Período</td>
+    </tr>
+    <tbody id="tbodyComum"></tbody>
+
+    <tr>
+      <td class="rotulo">Base Técnica - 1º Semestre</td>
+      <td class="rotulo c">1º Período</td><td class="rotulo c">2º Período</td>
+      <td class="bloq">———</td><td class="bloq">———</td>
+    </tr>
+    <tbody id="tbodyTec1"></tbody>
+
+    <tr>
+      <td class="rotulo">Base Técnica - 2º Semestre</td>
+      <td class="bloq">———</td><td class="bloq">———</td>
+      <td class="rotulo c">3º Período</td><td class="rotulo c">4º Período</td>
+    </tr>
+    <tbody id="tbodyTec2"></tbody>
+  </table>
+
+</div><!-- /folha -->
+</div><!-- /rolagem -->
+
+<script>
+"use strict";
+
+/* ---------- Armazenamento (com fallback em memória p/ pré-visualização) ---------- */
+var _mem = {};
+var store = {
+  get:function(k){ try{ return localStorage.getItem(k); }catch(e){ return (k in _mem)?_mem[k]:null; } },
+  set:function(k,v){ try{ localStorage.setItem(k,v); }catch(e){ _mem[k]=v; } },
+};
+var CHAVE   = "iema_tutoria_registros_v1";
+var CHAVE_L = "iema_tutoria_logos_v1";
+
+/* ---------- Dados fixos ---------- */
+var BASE_COMUM = ["Língua Portuguesa","Língua Inglesa","Língua Espanhola","Arte","Educação Física",
+  "Matemática","Física","Química","Biologia","Geografia","História","Filosofia","Sociologia"];
+var TEC1 = ["TICS","Robótica Educacional","",""];
+var TEC2 = ["","","",""];
+var MIN_TUT=8, MIN_OBS=7, MIN_PREM=6;
+
+/* Correlação Turma -> Curso */
+var CURSOS = {
+  "101":"Técnico Em Informática",
+  "102":"Técnico Em Enfermagem",
+  "103":"Técnico Em Informática Para Internet",
+  "104":"Técnico Em Agropecuária",
+  "201":"Técnico Em Informática",
+  "202":"Técnico Em Agronegócio",
+  "203":"Técnico Em Informática Para Internet",
+  "204":"Técnico Em Agropecuária",
+  "301":"Técnico Em Informática",
+  "302":"Técnico Em Agronegócio",
+  "303":"Técnico Em Zootecnia",
+  "304":"Técnico Em Gastronomia"
+};
+
+var registros = {};
+var selecionado = null;
+
+/* ---------- Utilidades ---------- */
+function $(s,ctx){ return (ctx||document).querySelector(s); }
+function $all(s,ctx){ return Array.prototype.slice.call((ctx||document).querySelectorAll(s)); }
+function el(tag,cls,html){ var e=document.createElement(tag); if(cls)e.className=cls; if(html!=null)e.innerHTML=html; return e; }
+function esc(t){ return String(t==null?"":t).replace(/[<>&]/g,function(c){return c==="<"?"&lt;":c===">"?"&gt;":"&amp;";}); }
+function aviso(msg){ var s=$("#status"); s.textContent=msg; if(msg){ setTimeout(function(){ if(s.textContent===msg) s.textContent=""; },3500); } }
+
+/* ---------- Construção das linhas dinâmicas ---------- */
+function linhaTutoria(d){
+  d=d||{};
+  var tr=el("tr");
+  tr.innerHTML =
+    '<td><input class="campo c t-data" value="'+esc(d.data)+'"></td>'+
+    '<td><div class="multiline t-tema" contenteditable="true"></div></td>'+
+    '<td class="marcavel t-ind '+(d.ind?"marcado":"")+'">'+(d.ind?"X":"")+'</td>'+
+    '<td class="marcavel t-col '+(d.col?"marcado":"")+'">'+(d.col?"X":"")+'</td>'+
+    '<td><input class="campo c t-tam" value="'+esc(d.tam)+'"></td>';
+  tr.querySelector(".t-tema").innerHTML = d.tematica||"";
+  return tr;
+}
+function linhaObs(d){
+  d=d||{};
+  var tr=el("tr");
+  tr.innerHTML =
+    '<td><input class="campo c o-data" value="'+esc(d.data)+'"></td>'+
+    '<td><div class="multiline o-texto" contenteditable="true"></div></td>';
+  tr.querySelector(".o-texto").innerHTML = d.texto||"";
+  return tr;
+}
+function linhaPremio(d){
+  d=d||{};
+  var tr=el("tr");
+  tr.innerHTML =
+    '<td><input class="campo c p-data" value="'+esc(d.data)+'"></td>'+
+    '<td><div class="multiline p-cat" contenteditable="true"></div></td>';
+  tr.querySelector(".p-cat").innerHTML = d.cat||"";
+  return tr;
+}
+
+function preencheTbody(tbodyId, arr, minRows, criador){
+  var tb=$("#"+tbodyId); tb.innerHTML="";
+  arr = arr||[];
+  var total=Math.max(arr.length, minRows);
+  for(var i=0;i<total;i++){ tb.appendChild(criador(arr[i])); }
+}
+
+/* Desempenho (gerado uma vez; valores preenchidos via data-field) */
+function montaDesempenho(){
+  var tbC=$("#tbodyComum"); tbC.innerHTML="";
+  BASE_COMUM.forEach(function(nome,i){
+    var tr=el("tr");
+    tr.innerHTML =
+      '<td class="disc">'+esc(nome)+'</td>'+
+      '<td><input class="campo c nota" data-field="dc'+i+'_p1"></td>'+
+      '<td><input class="campo c nota" data-field="dc'+i+'_p2"></td>'+
+      '<td><input class="campo c nota" data-field="dc'+i+'_p3"></td>'+
+      '<td><input class="campo c nota" data-field="dc'+i+'_p4"></td>';
+    tbC.appendChild(tr);
+  });
+
+  var tb1=$("#tbodyTec1"); tb1.innerHTML="";
+  TEC1.forEach(function(nome,i){
+    var tr=el("tr");
+    tr.innerHTML =
+      '<td class="disc"><input class="campo" data-field="dt1_'+i+'_nome" value="'+esc(nome)+'"></td>'+
+      '<td><input class="campo c nota" data-field="dt1_'+i+'_p1"></td>'+
+      '<td><input class="campo c nota" data-field="dt1_'+i+'_p2"></td>'+
+      '<td class="bloq">———</td><td class="bloq">———</td>';
+    tb1.appendChild(tr);
+  });
+
+  var tb2=$("#tbodyTec2"); tb2.innerHTML="";
+  TEC2.forEach(function(nome,i){
+    var tr=el("tr");
+    tr.innerHTML =
+      '<td class="disc"><input class="campo" data-field="dt2_'+i+'_nome" value="'+esc(nome)+'"></td>'+
+      '<td class="bloq">———</td><td class="bloq">———</td>'+
+      '<td><input class="campo c nota" data-field="dt2_'+i+'_p3"></td>'+
+      '<td><input class="campo c nota" data-field="dt2_'+i+'_p4"></td>';
+    tb2.appendChild(tr);
+  });
+}
+
+/* ---------- Coletar / aplicar dados ---------- */
+function getVal(e){ return e.isContentEditable ? e.innerHTML : e.value; }
+function setVal(e,v){ if(e.isContentEditable){ e.innerHTML=(v==null?"":v); } else { e.value=(v==null?"":v); } }
+
+function avaliaNota(inp){
+  var v=(inp.value||"").trim().replace(",",".");
+  var n=parseFloat(v);
+  inp.classList.toggle("abaixo", v!=="" && !isNaN(n) && n<6.0);
+}
+function refreshNotas(){ $all("input.nota").forEach(avaliaNota); }
+
+/* ---------- Foto 3x4 do aluno (salva junto do registro) ---------- */
+function setFoto(dataUrl){
+  var slot=$('.foto-slot[data-foto="aluno"]'); if(!slot) return;
+  if(dataUrl){
+    slot.classList.add("com-foto");
+    slot.innerHTML='<img class="foto-img" src="'+dataUrl+'" alt="Foto do aluno">'+
+                   '<button type="button" class="foto-rem no-print" title="Remover foto">&times;</button>';
+  }else{
+    slot.classList.remove("com-foto");
+    slot.innerHTML='<div class="foto-ph"><b>FOTO 3&times;4</b><br><small class="no-print">clique para inserir</small></div>';
+  }
+}
+function getFoto(){
+  var img=$('.foto-slot[data-foto="aluno"] img'); return img?img.getAttribute("src"):"";
+}
+function carregarFoto(file){
+  var fr=new FileReader();
+  fr.onload=function(){
+    var img=new Image();
+    img.onload=function(){
+      var maxW=360, w=Math.min(img.width,maxW), h=Math.round(w*(img.height/img.width));
+      var cv=document.createElement("canvas"); cv.width=w; cv.height=h;
+      cv.getContext("2d").drawImage(img,0,0,w,h);
+      try{ setFoto(cv.toDataURL("image/jpeg",0.85)); }catch(e){ setFoto(fr.result); }
+    };
+    img.src=fr.result;
+  };
+  fr.readAsDataURL(file);
+}
+function abrirSeletorFoto(){
+  var inp=document.createElement("input"); inp.type="file"; inp.accept="image/*";
+  inp.addEventListener("change", function(){ if(inp.files[0]) carregarFoto(inp.files[0]); });
+  inp.click();
+}
+
+function coletar(){
+  var r={campos:{}};
+  $all("[data-field]").forEach(function(e){ r.campos[e.dataset.field]=getVal(e); });
+
+  r.social = $all(".linha-social").map(function(tr){ return tr.dataset.marca||""; });
+
+  r.tutorias = $all("#tbodyTutorias tr").map(function(tr){
+    return {
+      data: $(".t-data",tr).value,
+      tematica: $(".t-tema",tr).innerHTML,
+      ind: $(".t-ind",tr).classList.contains("marcado"),
+      col: $(".t-col",tr).classList.contains("marcado"),
+      tam: $(".t-tam",tr).value
+    };
+  });
+  r.obs = $all("#tbodyObs tr").map(function(tr){
+    return { data:$(".o-data",tr).value, texto:$(".o-texto",tr).innerHTML };
+  });
+  r.premios = $all("#tbodyPremios tr").map(function(tr){
+    return { data:$(".p-data",tr).value, cat:$(".p-cat",tr).innerHTML };
+  });
+  r.fotoAluno = getFoto();
+  return r;
+}
+
+function aplicar(r){
+  r=r||{campos:{}};
+  // campos simples
+  $all("[data-field]").forEach(function(e){ setVal(e, r.campos?r.campos[e.dataset.field]:""); });
+  // foto
+  setFoto(r.fotoAluno||"");
+  // social
+  $all(".linha-social").forEach(function(tr,i){
+    var m = r.social?r.social[i]:""; marcaSocial(tr, m||"");
+  });
+  // dinâmicas
+  preencheTbody("tbodyTutorias", r.tutorias, MIN_TUT, linhaTutoria);
+  preencheTbody("tbodyObs",       r.obs,      MIN_OBS, linhaObs);
+  preencheTbody("tbodyPremios",   r.premios,  MIN_PREM, linhaPremio);
+  refreshNotas();
+}
+
+function limpar(){
+  montaDesempenho();
+  aplicar({campos:{}});
+}
+
+/* ---------- Marcações (SIM/NÃO e INDIVIDUAL/COLETIVA) ---------- */
+function marcaSocial(tr, valor){
+  tr.dataset.marca = valor;
+  var sim=$(".sim",tr), nao=$(".nao",tr);
+  sim.textContent = valor==="sim"?"X":""; sim.classList.toggle("marcado", valor==="sim");
+  nao.textContent = valor==="nao"?"X":""; nao.classList.toggle("marcado", valor==="nao");
+}
+
+document.addEventListener("click", function(ev){
+  var t=ev.target;
+
+  // SIM/NÃO
+  var trS=t.closest && t.closest(".linha-social");
+  if(trS && (t.classList.contains("sim")||t.classList.contains("nao"))){
+    var alvo = t.classList.contains("sim")?"sim":"nao";
+    marcaSocial(trS, trS.dataset.marca===alvo ? "" : alvo);
+    return;
+  }
+
+  // INDIVIDUAL / COLETIVA
+  if(t.classList.contains("t-ind")||t.classList.contains("t-col")){
+    var on=!t.classList.contains("marcado");
+    t.classList.toggle("marcado",on); t.textContent=on?"X":"";
+    return;
+  }
+
+  // adicionar linha
+  if(t.dataset && t.dataset.add){
+    if(t.dataset.add==="tutoria") $("#tbodyTutorias").appendChild(linhaTutoria());
+    if(t.dataset.add==="obs")     $("#tbodyObs").appendChild(linhaObs());
+    if(t.dataset.add==="premio")  $("#tbodyPremios").appendChild(linhaPremio());
+    return;
+  }
+
+  // remover foto 3x4
+  if(t.classList && t.classList.contains("foto-rem")){ setFoto(""); return; }
+  // inserir/trocar foto 3x4
+  var fslot=t.closest && t.closest(".foto-slot");
+  if(fslot){ abrirSeletorFoto(); return; }
+
+  // logos
+  var slot=t.closest && t.closest(".logo-slot");
+  if(slot){ abrirSeletorLogo(slot.dataset.logo); return; }
+});
+
+/* Cola apenas texto simples nos campos multiline */
+document.addEventListener("paste", function(ev){
+  var t=ev.target;
+  if(t && t.classList && t.classList.contains("multiline")){
+    ev.preventDefault();
+    var txt=(ev.clipboardData||window.clipboardData).getData("text");
+    document.execCommand("insertText", false, txt);
+  }
+});
+
+/* Recolore a nota enquanto digita */
+document.addEventListener("input", function(ev){
+  if(ev.target && ev.target.classList && ev.target.classList.contains("nota")) avaliaNota(ev.target);
+});
+
+/* ---------- Logos ---------- */
+function carregaLogos(){
+  var raw=store.get(CHAVE_L); if(!raw) return;
+  try{
+    var L=JSON.parse(raw);
+    ["esq","dir"].forEach(function(k){
+      if(L[k]) aplicaLogo(k, L[k]);
+    });
+  }catch(e){}
+}
+function aplicaLogo(pos, dataUrl){
+  var slot=$('.logo-slot[data-logo="'+pos+'"]'); if(!slot) return;
+  slot.innerHTML=""; var img=el("img"); img.src=dataUrl; slot.appendChild(img);
+  slot.style.border="1px solid #d5dbe4";
+}
+function salvaLogos(pos, dataUrl){
+  var raw=store.get(CHAVE_L); var L={}; try{ L=raw?JSON.parse(raw):{}; }catch(e){ L={}; }
+  L[pos]=dataUrl; store.set(CHAVE_L, JSON.stringify(L));
+}
+function abrirSeletorLogo(pos){
+  var inp=el("input"); inp.type="file"; inp.accept="image/*";
+  inp.addEventListener("change", function(){
+    var f=inp.files[0]; if(!f) return;
+    var fr=new FileReader();
+    fr.onload=function(){ aplicaLogo(pos, fr.result); salvaLogos(pos, fr.result); aviso("Logo atualizada."); };
+    fr.readAsDataURL(f);
+  });
+  inp.click();
+}
+
+/* ---------- Persistência dos registros ---------- */
+function carregaRegistros(){
+  var raw=store.get(CHAVE); try{ registros=raw?JSON.parse(raw):{}; }catch(e){ registros={}; }
+}
+function gravaRegistros(){ store.set(CHAVE, JSON.stringify(registros)); }
+
+function rotulo(r){
+  var nome=(r.campos&&r.campos.tutorando)?r.campos.tutorando:"(sem nome)";
+  var turma=(r.campos&&r.campos.turma)?" — "+r.campos.turma:"";
+  return nome+turma;
+}
+function atualizaSeletor(){
+  var sel=$("#seletor"); var atual=selecionado;
+  sel.innerHTML='<option value="">— selecionar tutorando(a) salvo(a) —</option>';
+  Object.keys(registros).sort(function(a,b){
+    return rotulo(registros[a]).localeCompare(rotulo(registros[b]),"pt-BR");
+  }).forEach(function(id){
+    var o=el("option"); o.value=id; o.textContent=rotulo(registros[id]); sel.appendChild(o);
+  });
+  sel.value = atual&&registros[atual] ? atual : "";
+}
+
+function salvar(){
+  var dados=coletar();
+  if(!selecionado){ selecionado="reg_"+Date.now()+"_"+Math.floor(Math.random()*999); }
+  registros[selecionado]=dados;
+  gravaRegistros(); atualizaSeletor();
+  aviso("Registro salvo: "+rotulo(dados));
+}
+function novo(){
+  selecionado=null; limpar(); $("#seletor").value=""; aviso("Nova ficha em branco.");
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function excluir(){
+  if(!selecionado||!registros[selecionado]){ aviso("Nenhum registro selecionado."); return; }
+  if(!confirm('Excluir definitivamente o registro "'+rotulo(registros[selecionado])+'"?')) return;
+  delete registros[selecionado]; gravaRegistros(); selecionado=null; limpar();
+  atualizaSeletor(); aviso("Registro excluído.");
+}
+function carregar(id){
+  if(!id){ novo(); return; }
+  selecionado=id; aplicar(registros[id]); aviso("Registro carregado: "+rotulo(registros[id]));
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+/* Exportar / importar backup */
+function exportar(){
+  var blob=new Blob([JSON.stringify(registros,null,2)],{type:"application/json"});
+  var a=el("a"); a.href=URL.createObjectURL(blob);
+  a.download="tutoria_iema_backup_"+new Date().toISOString().slice(0,10)+".json";
+  document.body.appendChild(a); a.click(); a.remove();
+  aviso("Backup exportado.");
+}
+function importar(file){
+  var fr=new FileReader();
+  fr.onload=function(){
+    try{
+      var obj=JSON.parse(fr.result);
+      var n=0; Object.keys(obj).forEach(function(id){ registros[id]=obj[id]; n++; });
+      gravaRegistros(); atualizaSeletor(); aviso(n+" registro(s) importado(s).");
+    }catch(e){ alert("Arquivo inválido: "+e.message); }
+  };
+  fr.readAsText(file);
+}
+
+/* ---------- Ligações da barra ---------- */
+$("#btnSalvar").addEventListener("click", salvar);
+$("#btnNovo").addEventListener("click", novo);
+$("#btnExcluir").addEventListener("click", excluir);
+$("#btnImprimir").addEventListener("click", function(){ window.print(); });
+$("#btnExportar").addEventListener("click", exportar);
+$("#btnImportar").addEventListener("click", function(){ $("#fileImport").click(); });
+$("#fileImport").addEventListener("change", function(){ if(this.files[0]) importar(this.files[0]); this.value=""; });
+$("#seletor").addEventListener("change", function(){ carregar(this.value); });
+
+/* Turma -> preenche o Curso automaticamente */
+(function(){
+  var selTurma=$('select[data-field="turma"]');
+  var inpCurso=$('input[data-field="curso"]');
+  if(selTurma && inpCurso){
+    selTurma.addEventListener("change", function(){
+      inpCurso.value = CURSOS[this.value] || "";
+    });
+  }
+})();
+
+/* ---------- Início ---------- */
+carregaRegistros();
+limpar();
+carregaLogos();
+atualizaSeletor();
+</script>
+</body>
+</html>
