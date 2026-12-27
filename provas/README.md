@@ -7,7 +7,8 @@ Monta, embaralha, imprime e corrige provas objetivas. Roda no navegador do compu
 2. Em **Configurações**, escolha sua disciplina e confira escola e professor.
 3. Em **Provas**, crie uma prova, preencha o cabeçalho e busque questões por assunto.
 4. Escolha a turma e clique em **Gerar e imprimir** (papel A4, escala 100%).
-5. Em **Corrigir**, envie as fotos ou o PDF escaneado dos cartões. As notas ficam em **Notas**, com exportação para Excel.
+5. Questões escritas saem no fim, com linhas. Os pontos delas são lançados em **Notas**.
+6. Em **Corrigir**, envie as fotos ou o PDF escaneado dos cartões. As notas ficam em **Notas**, com exportação para Excel.
 
 Os dados ficam só naquele navegador. **Salve um backup com frequência** em Configurações.
 

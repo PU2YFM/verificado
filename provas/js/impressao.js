@@ -44,17 +44,23 @@
       const q = imp.questoes[it.orig];
       return `<div class="pq"><div class="num">Questão ${i + 1} <span class="fonte">(${e(num(it.valor))})${imp.op.mostrarFonte && q.fonte ? ' ' + e(q.fonte) : ''}</span></div>${html(q.enunciado, q)}
         <ul class="palts">${it.perm.map((o, k) => `<li><b>${L[k]})</b><div>${html(q.alternativas[o].texto, q)}${q.alternativas[o].img ? Core.imgHtml(q.alternativas[o].img) : ''}</div></li>`).join('')}</ul></div>`;
-    }).join('') + '</div>';
+    }).join('') + escritas(imp) + '</div>';
+  }
+  // As escritas vêm depois das objetivas, na mesma ordem em todos os tipos, para a numeração do cartão não mudar.
+  function escritas(imp) {
+    const l = imp.escritas || [], n = imp.questoes.length;
+    return l.map(({ questao: q, valor }, i) => `<div class="pq"><div class="num">Questão ${n + i + 1} <span class="fonte">(${e(num(valor))}) escrita${imp.op.mostrarFonte && q.fonte ? ' · ' + e(q.fonte) : ''}</span></div>${html(q.enunciado, q)}${'<div class="pauta"></div>'.repeat(Math.min(40, Math.max(0, +q.linhas || 0)))}</div>`).join('');
   }
 
   function prova(imp, t, aluno) {
     const c = imp.cab, cab = cabecalho(c, aluno, imp.tipos[t].letra, imp.turma), instr = c.instrucoes ? `<div class="instr"><b>Instruções:</b> ${e(c.instrucoes)}</div>` : '';
+    if (!imp.questoes.length) return `<section class="folha">${cab}${instr}${questoes(imp, t)}</section>`;
     if (imp.op.cartao === 'separado') return `<section class="folha">${cab}${instr}${questoes(imp, t)}</section><section class="folha">${cartao(imp, t, aluno)}</section>`;
     return `<section class="folha">${cab}${instr}${cartao(imp, t, aluno)}${questoes(imp, t)}</section>`;
   }
   function gabarito(imp) {
-    return `<section class="folha"><h2>Gabarito do professor — ${e(imp.cab.titulo)}</h2><p>${e(imp.cab.disciplina)} · código ${e(imp.id)}</p><table class="gab"><tr><th>Questão</th>${imp.tipos.map(t => `<th>Tipo ${t.letra}</th>`).join('')}</tr>
-      ${imp.questoes.map((_, i) => `<tr><td>${i + 1}</td>${imp.tipos.map(t => `<td>${L[t.itens[i].gab]}</td>`).join('')}</tr>`).join('')}</table></section>`;
+    return `<section class="folha"><h2>Gabarito do professor — ${e(imp.cab.titulo)}</h2><p>${e(imp.cab.disciplina)} · código ${e(imp.id)}</p><table class="gab" ${imp.questoes.length ? '' : 'hidden'}><tr><th>Questão</th>${imp.tipos.map(t => `<th>Tipo ${t.letra}</th>`).join('')}</tr>
+      ${imp.questoes.map((_, i) => `<tr><td>${i + 1}</td>${imp.tipos.map(t => `<td>${L[t.itens[i].gab]}</td>`).join('')}</tr>`).join('')}</table>${(imp.escritas || []).map(({ questao: q, valor }, i) => `<h3>Questão ${imp.questoes.length + i + 1} (escrita, vale ${e(num(valor))})</h3>${q.resposta ? html(q.resposta, q) : '<p>Sem resposta esperada cadastrada.</p>'}`).join('')}</section>`;
   }
   function montar(imp, o) {
     let s = '';

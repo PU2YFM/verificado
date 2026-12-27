@@ -10,6 +10,7 @@ const banco = process.argv[3] ? JSON.parse(fs.readFileSync(process.argv[3])) : A
     if (!m) return j([...new Set(banco.map(q => q.year))].map(year => ({ year })));
     const l = banco.filter(q => q.year === +m[1]), o = +u.searchParams.get('offset'), n = +u.searchParams.get('limit'); return j({ metadata: { hasMore: o + n < l.length }, questions: l.slice(o, o + n) });
   });
+  pg.setDefaultTimeout(10000);
   const foto = n => pg.screenshot({ path: path.join(saida, n + '.png') });
   await pg.goto('file://' + path.resolve(__dirname, '../index.html'));
   await pg.selectOption('[data-cfg=disciplina]', 'Física'); await pg.fill('[data-cfg=professor]', 'Prof. Teste'); await pg.keyboard.press('Tab'); await foto('1-config');
@@ -23,11 +24,13 @@ const banco = process.argv[3] ? JSON.parse(fs.readFileSync(process.argv[3])) : A
   // Banco: colar questão com equação e pôr na prova
   await pg.click('[data-t=banco]'); await pg.click('[data-a=colar]'); await pg.fill('#texto-colar', '1) Calcule \\( v = \\frac{\\Delta s}{\\Delta t} \\) para R$ 5,00 e R$ 6,00.\na) 1\nb) 2\nc) 3\nd) 4\nGabarito: C'); await foto('3-colar'); await pg.click('[data-a=salvar-coladas]');
   await pg.click('[data-t=provas]'); await pg.click('[data-a=abrir-prova]'); await pg.click('[data-a=do-banco]'); await pg.check('#janela [name=esc]'); await pg.click('[data-a=por-escolhidas]');
-  await pg.waitForFunction(() => document.querySelectorAll('[data-valor]').length === 11); await pg.selectOption('[data-op=turmaId]', { index: 1 }); await foto('4-prova');
+  await pg.waitForFunction(() => document.querySelectorAll('[data-valor]').length === 11);
+  for (const [i, t] of ['Explique a 1ª lei de Newton.', 'Descreva a queda livre.'].entries()) { await pg.click('[data-a=nova-escrita]'); await pg.fill('#janela [name=enunciado]', t); await pg.fill('[name=resposta]', 'Resposta ' + i); await pg.fill('[name=linhas]', '5'); if (!i) await foto('4a-escrita'); await pg.click('text=Salvar questão'); await pg.waitForFunction(n => document.querySelectorAll('[data-valor]').length === n, 12 + i); }
+  await pg.selectOption('[data-op=turmaId]', { index: 1 }); await foto('4-prova');
   await pg.click('[data-a=gerar]'); await pg.waitForSelector('.cartao'); await foto('5-previa'); await pg.waitForFunction(() => [...document.images].every(i => i.complete));
   await pg.pdf({ path: path.join(saida, 'prova.pdf'), preferCSSPageSize: true });
   const imp = await pg.evaluate(() => new Promise(ok => { const r = indexedDB.open('montador-de-provas'); r.onsuccess = () => { r.result.transaction('impressoes').objectStore('impressoes').getAll().onsuccess = x => ok(x.target.result[0]); }; }));
-  assert.equal(imp.alunos.length, 4); assert.equal(imp.questoes.length, 11); assert.equal(await pg.locator('.cartao').count(), 4);
+  assert.equal(imp.alunos.length, 4); assert.equal(imp.questoes.length, 11); assert.equal(imp.escritas.length, 2); assert.ok(!JSON.stringify(imp.questoes).includes('https://enem.dev'), 'imagens guardadas no computador'); assert.equal(await pg.locator('.pauta').count(), 40); assert.equal(await pg.locator('.cartao').count(), 4);
   // Cartões fotografados: rotação, perspectiva, sombra e ruído
   const svgs = await pg.$$eval('.cartao', l => l.map(s => s.outerHTML)), lay = C.layoutCartao(11, 5), marcas = [], arqs = [];
   const p2 = await cx.newPage();
@@ -46,7 +49,10 @@ const banco = process.argv[3] ? JSON.parse(fs.readFileSync(process.argv[3])) : A
   const ler = () => pg.evaluate(() => new Promise(ok => { const r = indexedDB.open('montador-de-provas'); r.onsuccess = () => { r.result.transaction('resultados').objectStore('resultados').getAll().onsuccess = x => ok(x.target.result); }; }));
   const rs = await ler(); assert.equal(rs.length, 3, 'três cartões limpos salvam sozinhos'); for (const r of rs) { const k = imp.alunos.findIndex(x => x.id === r.alunoId); assert.deepEqual(r.respostas, marcas[k]); assert.equal(r.acertos, 11 - k); }
   const d = pg.locator('[data-l="3"]'); assert.match(await d.textContent(), /2 para conferir/); await d.scrollIntoViewIfNeeded(); await foto('7-conferir'); await d.locator('[data-a=salvar-leitura]').click(); await pg.waitForFunction(() => /Nota salva/.test(document.querySelector('[data-l="3"]').textContent));
-  await pg.click('[data-t=notas]'); await foto('8-notas'); assert.equal(await pg.locator('.dados >> nth=0 >> tr').count(), 5);
+  await pg.click('[data-t=notas]'); assert.match(await pg.textContent('#tela'), /4 sem os pontos/);
+  const cel = pg.locator('[data-pontos]'); assert.equal(await cel.count(), 8); await cel.first().click(); await pg.keyboard.type('0,5'); await pg.keyboard.press('Tab'); await pg.waitForFunction(() => document.activeElement === document.querySelectorAll('[data-pontos]')[1]); await pg.keyboard.type('0,25'); await pg.keyboard.press('Tab');
+  await pg.waitForFunction(() => /1 notas? completas?/.test(document.querySelector('#tela').textContent)); await foto('8-notas');
+  const ana = imp.tipos[0].itens.reduce((s, i) => s + i.valor, 0.75); assert.match(await pg.locator('.dados >> nth=0 >> tr').nth(1).textContent(), new RegExp(ana.toFixed(2).replace(/0$/, '').replace('.', ','))); assert.equal(await pg.locator('.dados >> nth=0 >> tr').count(), 5);
   const [x] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-a=excel]')]); await x.saveAs(path.join(saida, 'notas.xlsx'));
   await pg.click('[data-t=config]'); const [bk] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-a=backup]')]); await bk.saveAs(path.join(saida, 'backup.json'));
   await pg.click('[data-t=provas]'); await pg.click('[data-a=apagar-prova]'); await pg.click('[data-t=config]'); await pg.setInputFiles('#restaurar', path.join(saida, 'backup.json')); await pg.waitForFunction(() => /restaurado/.test(document.querySelector('#status').textContent));

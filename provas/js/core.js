@@ -151,9 +151,10 @@
     const reA = /^\s*\(?([A-Ea-e])\s*[\)\.\-–]\s*(.+)$/;
     const reG = /^\s*(?:gabarito|resposta(?:\s+correta)?|alternativa\s+correta|letra)\s*[:\-–]?\s*\(?([A-Ea-e])\)?\s*\.?\s*$/i;
     const questoes = [], chave = {};
-    let atual = null, noGabarito = false;
+    let atual = null, noGabarito = false, vazia = true;
     const nova = num => { atual = { num, enunciado: [], alternativas: [], correta: null }; questoes.push(atual); };
     for (const linha of linhas) {
+      const depoisDeVazia = vazia; vazia = !linha.trim();
       // "GABARITO" sozinho, ou seguido de "1-A 2-B", abre a lista final de respostas.
       if (/^\s*gabaritos?\s*:?\s*$/i.test(linha)) { noGabarito = true; continue; }
       const pares = [...linha.matchAll(/(\d{1,3})\s*[\.\)\-–:]?\s*\(?([A-Ea-e])\)?(?=[\s,;.|]|$)/g)];
@@ -172,7 +173,9 @@
       }
       const q = linha.match(reQ);
       // Lista numerada dentro do enunciado não é questão nova: exige que a anterior já tenha alternativas.
-      if (q && (!atual || atual.alternativas.length || (q[1] && atual.enunciado.join('').trim()))) {
+      if (q && (!atual || atual.alternativas.length || (q[1] && atual.enunciado.join('').trim()) ||
+        // Depois de um título ou de uma questão escrita: número seguinte, após uma linha em branco.
+        (depoisDeVazia && +q[2] === (atual.num || 0) + 1))) {
         noGabarito = false;
         nova(+(q[1] || q[2])); if (q[3]) atual.enunciado.push(q[3]); continue;
       }
@@ -182,10 +185,12 @@
         if (linha.trim()) atual.alternativas[atual.alternativas.length - 1] += ' ' + linha.trim();
       } else atual.enunciado.push(linha);
     }
-    return questoes.map(q => {
+    return questoes.map((q, i, todas) => {
       const correta = q.correta != null ? q.correta : (q.num in chave ? chave[q.num] : null);
       const r = { num: q.num, enunciado: q.enunciado.join('\n').trim(), alternativas: q.alternativas.map(t => ({ texto: t, img: null })), correta };
       r.avisos = [];
+      // Texto solto antes da primeira questão (título, instruções) não vira questão escrita.
+      if (r.enunciado && !r.alternativas.length && (q.num || todas.length === 1)) { r.escrita = true; r.correta = null; return r; }
       if (!r.enunciado) r.avisos.push('sem enunciado');
       if (r.alternativas.length < 2) r.avisos.push('menos de 2 alternativas');
       if (correta == null) r.avisos.push('sem gabarito');
@@ -237,6 +242,13 @@
     return { acertos, nota: Math.round(nota * 100) / 100, porOriginal };
   }
 
+  /** Soma os pontos das questões escritas. Ponto null ainda não foi lançado. */
+  function somarEscritas(nota, escritas, pontos) {
+    let pendentes = 0;
+    escritas.forEach((q, i) => { const v = (pontos || [])[i]; if (v == null) pendentes++; else nota += Math.min(q.valor, Math.max(0, v)); });
+    return { nota: Math.round(nota * 100) / 100, pendentes };
+  }
+
   /** Divide o total em centésimos, sem perder nem sobrar nada na soma. */
   function dividirValor(total, n) {
     if (!n) return [];
@@ -271,7 +283,7 @@
 
   return {
     LETRAS, BRANCO, DUPLA, MAX_QUESTOES, DISCIPLINAS, semAcento, escapar, estimarDisciplina, deEnem, combina,
-    textoHtml, imgHtml, urlImagemOk, importarTexto, gerarTipos, temOrdemFixa, corrigir, dividirValor,
+    textoHtml, imgHtml, urlImagemOk, importarTexto, gerarTipos, temOrdemFixa, corrigir, somarEscritas, dividirValor,
     layoutCartao, codigoQR, lerCodigoQR
   };
 });

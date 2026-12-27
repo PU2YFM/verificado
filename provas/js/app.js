@@ -6,7 +6,7 @@
   const D = { questoes: [], provas: [], impressoes: [], turmas: [], resultados: [], enem: [] };
   const LOJAS_BACKUP = ['questoes', 'provas', 'impressoes', 'turmas', 'resultados'];
   let cfg = {}, tela = 'provas', provaId = null, notasId = null;
-  const F = { q: { disc: '', busca: '' }, s: { assunto: '', qtd: 6, area: false, ano: '', lista: null, origem: '', vistas: new Set() } };
+  const F = { q: { disc: '', busca: '' }, s: { assunto: '', qtd: 8, area: false, ano: '', lista: null, origem: '', vistas: new Set() } };
   let importadas = [], leituras = [], baixando = null, iaAborto = null;
 
   const novoId = n => { const a = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; return Array.from(crypto.getRandomValues(new Uint32Array(n || 8)), v => a[v % a.length]).join(''); };
@@ -24,9 +24,9 @@
 
   /* ---------- Questão na tela ---------- */
   function qHtml(q, acoes, extra) {
-    return `<article class="q" data-q="${e(q.id)}"><div><span class="etq">${e(q.disciplina || 'Matéria não identificada')}</span>${q.assunto ? `<span class="etq">${e(q.assunto)}</span>` : ''}${q.fonte ? `<span class="nota">${e(q.fonte)}</span>` : ''}
+    return `<article class="q" data-q="${e(q.id)}"><div><span class="etq">${e(q.disciplina || 'Matéria não identificada')}</span>${q.escrita ? '<span class="etq">Escrita</span>' : ''}${q.assunto ? `<span class="etq">${e(q.assunto)}</span>` : ''}${q.fonte ? `<span class="nota">${e(q.fonte)}</span>` : ''}
       ${q.url ? ` <a href="${e(q.url)}" target="_blank" rel="noopener noreferrer">abrir página</a>` : ''}${q.gabaritoIncerto ? ' <span class="etq al">Gabarito não confirmado: confira</span>' : q.daIA ? ' <span class="etq al">Encontrada por IA: confira</span>' : ''}${extra || ''}</div>
-      <div class="corpo">${html(q.enunciado, q)}<ul class="alts">${q.alternativas.map((a, i) => `<li class="${i === q.correta ? 'certa' : ''}"><b>${L[i]})</b><div>${html(a.texto, q)}${a.img ? Core.imgHtml(a.img) : ''}</div></li>`).join('')}</ul></div>
+      <div class="corpo">${html(q.enunciado, q)}${q.escrita && q.resposta ? `<p class="nota"><b>Resposta esperada:</b></p>${html(q.resposta, q)}` : ''}<ul class="alts">${q.alternativas.map((a, i) => `<li class="${i === q.correta ? 'certa' : ''}"><b>${L[i]})</b><div>${html(a.texto, q)}${a.img ? Core.imgHtml(a.img) : ''}</div></li>`).join('')}</ul></div>
       <div class="acoes">${acoes}</div></article>`;
   }
 
@@ -53,11 +53,11 @@
       <div class="linha" style="margin-top:10px">${logoSel('logoE', 'Logo da esquerda')}${logoSel('logoD', 'Logo da direita')}</div></details>
     <div class="dois"><div>
       <section class="painel" id="sugestoes">${painelBusca(p)}</section></div>
-    <div><section class="painel"><h2>Questões da prova (${itens.length})</h2>
-      ${itens.map((i, k) => `<div class="item"><b>${k + 1}</b><div class="txt" title="${e(resumo(i.q))}">${e(resumo(i.q))}</div><input data-valor="${k}" value="${e(num(i.valor))}" inputmode="decimal" aria-label="Valor da questão ${k + 1}">
+    <div><section class="painel"><h2>Questões da prova (${itens.length})</h2><p class="nota">${itens.filter(i => !i.q.escrita).length} de marcar e ${itens.filter(i => i.q.escrita).length} para escrever. As de escrever ficam sempre no fim.</p>
+      ${itens.map((i, k) => `<div class="item"><b>${k + 1}</b><div class="txt" title="${e(resumo(i.q))}">${i.q.escrita ? '<span class="etq">Escrita</span>' : ''}${e(resumo(i.q))}</div><input data-valor="${k}" value="${e(num(i.valor))}" inputmode="decimal" aria-label="Valor da questão ${k + 1}">
         <button class="mini sec" data-a="subir" data-k="${k}" aria-label="Subir questão ${k + 1}" ${k ? '' : 'disabled'}>↑</button><button class="mini sec" data-a="descer" data-k="${k}" aria-label="Descer questão ${k + 1}" ${k < itens.length - 1 ? '' : 'disabled'}>↓</button>
         <button class="mini sec" data-a="ver-q" data-id="${e(i.qid)}">Ver</button><button class="mini perigo" data-a="tirar-q" data-k="${k}" aria-label="Tirar questão ${k + 1}">Tirar</button></div>`).join('') || '<p class="vazio">Nenhuma questão ainda. Busque ao lado ou escolha do seu banco.</p>'}
-      <div class="linha meio" style="margin-top:10px"><button class="sec" data-a="do-banco">Escolher do meu banco</button><button class="sec" data-a="dividir" ${itens.length ? '' : 'disabled'}>Dividir o valor igualmente</button>
+      <div class="linha meio" style="margin-top:10px"><button class="sec" data-a="nova-escrita">Nova questão escrita</button><button class="sec" data-a="do-banco">Escolher do meu banco</button><button class="sec" data-a="dividir" ${itens.length ? '' : 'disabled'}>Dividir o valor igualmente</button>
       <span class="${soma === total ? 'nota' : 'aviso'}">Soma: ${num(soma)} de ${num(total)}</span></div></section>
     <section class="painel"><h2>Gerar a prova</h2><div class="grade">
       <label>Tipos de prova<select data-op="tipos">${opc([1, 2, 3, 4, 5, 6], p.op.tipos)}</select></label>
@@ -68,7 +68,7 @@
       <div style="margin:10px 0"><label class="check"><input type="checkbox" data-op="embQ" ${p.op.embQ ? 'checked' : ''}> Embaralhar questões</label><label class="check"><input type="checkbox" data-op="embA" ${p.op.embA ? 'checked' : ''}> Embaralhar alternativas</label><label class="check"><input type="checkbox" data-op="mostrarFonte" ${p.op.mostrarFonte ? 'checked' : ''}> Mostrar a fonte da questão</label></div>
       <button data-a="gerar" ${itens.length ? '' : 'disabled'}>Gerar e imprimir</button>
       <p class="nota">Com uma turma escolhida, sai uma prova por aluno, já com o nome. O tipo A mantém a ordem original.</p>
-      ${imps.length ? `<h3>Já geradas</h3>${imps.map(i => `<div class="item"><div class="txt">${e(new Date(i.criada).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }))} · ${i.tipos.length} tipo(s) · ${i.questoes.length} questões${i.turma ? ' · ' + e(i.turma) : ''} <span class="nota">código ${e(i.id)}</span></div><button class="mini sec" data-a="reimprimir" data-id="${e(i.id)}">Abrir</button></div>`).join('')}` : ''}</section></div></div>`;
+      ${imps.length ? `<h3>Já geradas</h3>${imps.map(i => `<div class="item"><div class="txt">${e(new Date(i.criada).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }))} · ${i.tipos.length} tipo(s) · ${i.questoes.length + (i.escritas || []).length} questões${i.turma ? ' · ' + e(i.turma) : ''} <span class="nota">código ${e(i.id)}</span></div><button class="mini sec" data-a="reimprimir" data-id="${e(i.id)}">Abrir</button></div>`).join('')}` : ''}</section></div></div>`;
   }
   const resumo = q => q.enunciado.replace(/!\[[^\]]*\]\([^)]*\)/g, '[imagem] ').replace(/[*\s]+/g, ' ').trim().slice(0, 160);
 
@@ -138,10 +138,12 @@
     return questao;
   }
   const redividir = p => Core.dividirValor(lerNum(p.cab.valor), p.itens.length).forEach((v, i) => { p.itens[i].valor = v; });
+  const ordenar = p => p.itens.sort((a, b) => ehEscrita(a) - ehEscrita(b));
+  const ehEscrita = i => +!!(achar('questoes', i.qid) || {}).escrita;
   function porNaProva(p, qid) {
     if (p.itens.some(i => i.qid === qid)) return true;
     if (p.itens.length >= Core.MAX_QUESTOES) { status(`O cartão-resposta aceita até ${Core.MAX_QUESTOES} questões.`, true); return false; }
-    p.itens.push({ qid, valor: 0 }); if (!p.valorManual) redividir(p); return true;
+    p.itens.push({ qid, valor: 0 }); ordenar(p); if (!p.valorManual) redividir(p); return true;
   }
 
   /* ---------- Banco ---------- */
@@ -155,36 +157,40 @@
     return l.slice(0, 60).map(q => qHtml(q, `<button class="sec" data-a="editar-q" data-id="${e(q.id)}">Editar</button><button class="perigo" data-a="apagar-q" data-id="${e(q.id)}">Apagar</button>`)).join('') + (l.length > 60 ? `<p class="nota">Mostrando 60 de ${l.length}. Use a procura para achar as outras.</p>` : '')
       || `<p class="painel vazio">${D.questoes.length ? 'Nenhuma questão com esse filtro.' : 'Seu banco está vazio. Crie uma questão, cole de um texto ou busque na internet dentro de uma prova.'}</p>`;
   }
-  let editando = null;
-  function editorQuestao(id) {
+  let editando = null, vaiPraProva = false;
+  function editorQuestao(id, escrita) {
+    vaiPraProva = !!escrita;
     const q = achar('questoes', id);
-    editando = q ? structuredClone(q) : { id: novoId(), enunciado: '', alternativas: Array.from({ length: 5 }, () => ({ texto: '', img: null })), correta: 0, disciplina: cfg.disciplina, assunto: '', serie: '', fonte: '', imagens: {} };
+    editando = q ? structuredClone(q) : { id: novoId(), enunciado: '', alternativas: Array.from({ length: 5 }, () => ({ texto: '', img: null })), correta: 0, disciplina: cfg.disciplina, assunto: '', serie: '', fonte: '', imagens: {}, escrita: !!escrita };
+    if (escrita) { editando.disciplina = prova().cab.disciplina; editando.serie = prova().cab.serie; }
     editando.imagens = editando.imagens || {};
     const n = editando;
-    janela(`<h2>${q ? 'Editar' : 'Nova'} questão</h2><form data-f="questao"><label>Enunciado<textarea name="enunciado" rows="7" required>${e(n.enunciado)}</textarea></label>
+    janela(`<h2>${q ? 'Editar' : 'Nova'} questão</h2><form data-f="questao" class="${n.escrita ? 'esc' : ''}"><label style="width:220px;margin-bottom:8px">Tipo<select name="tipo">${opc([['o', 'De marcar'], ['e', 'Escrita']], n.escrita ? 'e' : 'o')}</select></label><label>Enunciado<textarea name="enunciado" rows="7" required>${e(n.enunciado)}</textarea></label>
       <p class="nota">Equação: \\( x^2 + 1 \\). Negrito: **texto**. A imagem entra onde aparecer ![](img:...).</p><label>Adicionar imagem ao enunciado<input type="file" accept="image/*" data-img-q></label>
-      <h3>Alternativas (marque a correta)</h3>${L.split('').map((l, i) => { const a = n.alternativas[i] || { texto: '' }; return `<div class="linha meio" style="margin-bottom:6px"><input type="radio" name="correta" value="${i}" aria-label="${l} é a correta" ${i === n.correta ? 'checked' : ''}><b>${l})</b><input class="cresce" style="width:auto" name="alt${i}" value="${e(a.texto)}" aria-label="Alternativa ${l}" ${a.img ? 'placeholder="(imagem)"' : ''}></div>`; }).join('')}
+      <div class="so-esc"><label style="width:220px;margin-top:8px">Linhas para a resposta<input name="linhas" type="number" min="0" max="40" value="${e(n.linhas == null ? 8 : n.linhas)}"></label><label style="margin:8px 0">Resposta esperada (só aparece no gabarito do professor)<textarea name="resposta">${e(n.resposta)}</textarea></label></div>
+      <div class="so-obj"><h3>Alternativas (marque a correta)</h3>${L.split('').map((l, i) => { const a = n.alternativas[i] || { texto: '' }; return `<div class="linha meio" style="margin-bottom:6px"><input type="radio" name="correta" value="${i}" aria-label="${l} é a correta" ${i === n.correta ? 'checked' : ''}><b>${l})</b><input class="cresce" style="width:auto" name="alt${i}" value="${e(a.texto)}" aria-label="Alternativa ${l}" ${a.img ? 'placeholder="(imagem)"' : ''}></div>`; }).join('')}</div>
       <div class="grade"><label>Disciplina<select name="disciplina">${opc(discs, n.disciplina)}</select></label><label>Assunto<input name="assunto" value="${e(n.assunto)}"></label><label>Série/ano<input name="serie" value="${e(n.serie)}"></label><label>Fonte<input name="fonte" value="${e(n.fonte)}"></label></div>
-      <label class="check" style="margin:10px 0"><input type="checkbox" name="ordemFixa" ${n.ordemFixa ? 'checked' : ''}> Não embaralhar as alternativas desta questão</label>
+      <label class="check so-obj" style="margin:10px 0"><input type="checkbox" name="ordemFixa" ${n.ordemFixa ? 'checked' : ''}> Não embaralhar as alternativas desta questão</label>
       <h3>Como vai ficar</h3><div class="q" id="previa-q"></div><div class="linha"><button>Salvar questão</button><button type="button" class="sec" data-a="fechar">Cancelar</button></div></form>`);
     previaQ();
   }
   function lerEditor() {
     const f = $('form[data-f=questao]'), n = editando, alts = L.split('').map((_, i) => ({ texto: f['alt' + i].value.trim(), img: (n.alternativas[i] || {}).img || null }));
     const marcada = +f.correta.value, cheias = alts.map((a, i) => ({ a, i })).filter(x => x.a.texto || x.a.img);
-    return { ...n, enunciado: f.enunciado.value.trim(), alternativas: cheias.map(x => x.a), correta: cheias.findIndex(x => x.i === marcada), disciplina: f.disciplina.value, assunto: f.assunto.value.trim(), serie: f.serie.value.trim(), fonte: f.fonte.value.trim(), ordemFixa: f.ordemFixa.checked, gabaritoIncerto: false, daIA: false };
+    const escrita = f.tipo.value === 'e'; f.classList.toggle('esc', escrita);
+    return { ...n, escrita, linhas: Math.min(40, Math.max(0, Math.round(+f.linhas.value) || 0)), resposta: f.resposta.value.trim(), enunciado: f.enunciado.value.trim(), alternativas: escrita ? [] : cheias.map(x => x.a), correta: escrita ? -1 : cheias.findIndex(x => x.i === marcada), disciplina: f.disciplina.value, assunto: f.assunto.value.trim(), serie: f.serie.value.trim(), fonte: f.fonte.value.trim(), ordemFixa: f.ordemFixa.checked, gabaritoIncerto: false, daIA: false };
   }
   const previaQ = () => { const q = lerEditor(); $('#previa-q').innerHTML = html(q.enunciado, q) + `<ul class="alts">${q.alternativas.map((a, i) => `<li class="${i === q.correta ? 'certa' : ''}"><b>${L[i]})</b><div>${html(a.texto, q)}${a.img ? Core.imgHtml(a.img) : ''}</div></li>`).join('')}</ul>`; };
 
   function janelaColar() {
     importadas = [];
-    janela(`<h2>Colar questões</h2><p class="nota">Copie de um PDF, site ou Word e cole aqui. O programa separa pelo número da questão e pelas letras A), B), C)... O gabarito pode vir em cada questão ("Gabarito: B") ou no final ("1-A 2-C").</p>
+    janela(`<h2>Colar questões</h2><p class="nota">Copie de um PDF, site ou Word e cole aqui. O programa separa pelo número da questão e pelas letras A), B), C)... Questão sem alternativas entra como escrita. O gabarito pode vir em cada questão ("Gabarito: B") ou no final ("1-A 2-C").</p>
       <label>Texto<textarea id="texto-colar" rows="10" placeholder="1) Enunciado...&#10;a) ...&#10;b) ...&#10;Gabarito: B"></textarea></label><div class="grade" style="margin-top:8px"><label>Disciplina<select id="colar-disc">${opc(discs, cfg.disciplina)}</select></label><label>Assunto<input id="colar-assunto"></label><label>Fonte<input id="colar-fonte" placeholder="Ex.: UEMA 2022"></label></div>
       <div id="previa-colar"></div><div class="linha" style="margin-top:12px"><button data-a="salvar-coladas" disabled>Salvar no banco</button><button class="sec" data-a="fechar">Cancelar</button></div>`);
   }
   function previaColar() {
     importadas = Core.importarTexto($('#texto-colar').value); const ok = importadas.filter(q => !q.avisos.length).length;
-    $('#previa-colar').innerHTML = importadas.length ? `<h3>${importadas.length} questões encontradas, ${ok} prontas</h3>` + importadas.map((q, i) => `<div class="q"><b>${i + 1}</b> ${html(q.enunciado, q)}<ul class="alts">${q.alternativas.map((a, k) => `<li class="${k === q.correta ? 'certa' : ''}"><b>${L[k]})</b><div>${html(a.texto, q)}</div></li>`).join('')}</ul>
+    $('#previa-colar').innerHTML = importadas.length ? `<h3>${importadas.length} questões encontradas, ${ok} prontas</h3>` + importadas.map((q, i) => `<div class="q"><b>${i + 1}</b> ${q.escrita ? '<span class="etq">Escrita</span>' : ''}${html(q.enunciado, q)}<ul class="alts">${q.alternativas.map((a, k) => `<li class="${k === q.correta ? 'certa' : ''}"><b>${L[k]})</b><div>${html(a.texto, q)}</div></li>`).join('')}</ul>
       ${q.alternativas.length > 1 ? `<label style="width:140px">Correta<select data-gab="${i}">${opc(q.alternativas.map((_, k) => [k, L[k]]), q.correta, 'Escolha')}</select></label>` : ''}<span class="aviso" data-av="${i}">${e(q.avisos.join(', '))}</span></div>`).join('') : '';
     $('[data-a=salvar-coladas]').disabled = !ok;
   }
@@ -205,14 +211,14 @@
   }
   function leituraHtml(l, i) {
     if (l.erro) return `<div class="painel" data-l="${i}"><b>${e(l.arquivo)}</b> <span class="erro">${e(l.erro)}</span> <button class="mini sec" data-a="fechar-leitura" data-i="${i}">Dispensar</button></div>`;
-    const imp = achar('impressoes', l.imp), t = imp.tipos[l.tipo], r = Core.corrigir(t, l.respostas), al = alunosDe(imp), pend = l.conferir.filter(Boolean).length;
+    const imp = achar('impressoes', l.imp), t = imp.tipos[l.tipo], r = Core.corrigir(t, l.respostas), al = alunosDe(imp), esc = imp.escritas || [], pend = l.conferir.filter(Boolean).length;
     const ja = l.alunoId && !l.salvo && achar('resultados', imp.id + ':' + l.alunoId);
     return `<div class="painel" data-l="${i}"><div class="linha meio"><b>${e(imp.cab.titulo)} · tipo ${t.letra}</b><span class="nota">${e(l.arquivo)}</span>${l.salvo ? '<span class="ok">Nota salva</span>' : pend ? `<span class="aviso">${pend} para conferir</span>` : ''}</div>
       <div class="${l.img ? 'leitura' : ''}" style="margin-top:10px">${l.img ? `<div><canvas data-foto="${i}"></canvas></div>` : ''}<div>
       ${l.manual ? `<label>Tipo da prova<select data-ltipo="${i}">${opc(imp.tipos.map((x, k) => [k, x.letra]), l.tipo)}</select></label>` : ''}
       ${al.length ? `<label>Aluno(a)<select data-laluno="${i}">${opc(al.map(a => [a.id, `${a.num} - ${a.nome}`]), l.alunoId, 'Escolha')}</select></label>` : `<label>Aluno(a)<input data-lnome="${i}" value="${e(l.nome)}" placeholder="Nome do aluno"></label>`}
-      <p><b>Nota: ${num(r.nota)}</b> · ${r.acertos} de ${t.itens.length} certas</p><div class="resps">${t.itens.map((it, k) => `<label class="${l.conferir[k] ? 'pend' : ''}" title="${e(l.conferir[k] || '')}">${k + 1}<select data-lresp="${i}" data-k="${k}" aria-label="Resposta da questão ${k + 1}">${opc([...L.slice(0, imp.nAlt)].map((x, z) => [z, x]).concat([[-1, 'Em branco'], [-2, 'Dupla']]), l.respostas[k])}</select><span class="${l.respostas[k] === it.gab ? 'ok' : 'erro'}">${l.respostas[k] === it.gab ? '✓' : '✗'}</span></label>`).join('')}</div>
-      ${ja ? `<p class="aviso">Este aluno já tem nota ${num(ja.nota)} nesta prova. Salvar substitui.</p>` : ''}
+      <p><b>Nota${esc.length ? ' das questões de marcar' : ''}: ${num(r.nota)}</b> · ${r.acertos} de ${t.itens.length} certas</p>${esc.length ? '<p class="nota">Depois de salvar, lance os pontos das escritas em Notas.</p>' : ''}<div class="resps">${t.itens.map((it, k) => `<label class="${l.conferir[k] ? 'pend' : ''}" title="${e(l.conferir[k] || '')}">${k + 1}<select data-lresp="${i}" data-k="${k}" aria-label="Resposta da questão ${k + 1}">${opc([...L.slice(0, imp.nAlt)].map((x, z) => [z, x]).concat([[-1, 'Em branco'], [-2, 'Dupla']]), l.respostas[k])}</select><span class="${l.respostas[k] === it.gab ? 'ok' : 'erro'}">${l.respostas[k] === it.gab ? '✓' : '✗'}</span></label>`).join('')}</div>
+      ${ja ? `<p class="aviso">Este aluno já tem nota ${num(notaAtual(imp, ja).nota)} nesta prova. Salvar substitui${esc.length ? ' as questões de marcar e mantém os pontos das escritas' : ''}.</p>` : ''}
       <div class="linha" style="margin-top:10px"><button data-a="salvar-leitura" data-i="${i}">${l.salvo ? 'Salvar de novo' : pend ? 'Conferi, salvar nota' : 'Salvar nota'}</button><button class="sec" data-a="fechar-leitura" data-i="${i}">${l.salvo ? 'Fechar' : 'Descartar'}</button></div></div></div></div>`;
   }
   function pintarFotos() {
@@ -264,27 +270,29 @@
     const antes = l.resId;
     l.resId = a ? imp.id + ':' + a.id : antes || imp.id + ':m-' + novoId();
     // Trocar o aluno depois de salvar move a nota, em vez de deixá-la também no aluno errado.
+    const velho = achar('resultados', antes);
     if (antes && antes !== l.resId) await remover('resultados', antes);
-    await gravar('resultados', { id: l.resId, impressaoId: imp.id, provaId: imp.provaId, tipo: l.tipo, alunoId: a ? a.id : '', num: a ? a.num : '', nome: a ? a.nome : l.nome, respostas: l.respostas.slice(), acertos: r.acertos, nota: r.nota, quando: Date.now() });
+    const pontos = (achar('resultados', l.resId) || velho || {}).escritas || [];
+    await gravar('resultados', { escritas: pontos, id: l.resId, impressaoId: imp.id, provaId: imp.provaId, tipo: l.tipo, alunoId: a ? a.id : '', num: a ? a.num : '', nome: a ? a.nome : l.nome, respostas: l.respostas.slice(), acertos: r.acertos, nota: r.nota, quando: Date.now() });
     l.conferir = l.conferir.map(() => null); l.salvo = true;
   }
 
   /* ---------- Notas ---------- */
   const resDe = id => D.resultados.filter(r => r.impressaoId === id).sort((a, b) => (a.num || 999) - (b.num || 999) || a.nome.localeCompare(b.nome));
-  const notaAtual = (imp, r) => Core.corrigir(imp.tipos[r.tipo], r.respostas);
+  const notaAtual = (imp, r) => { const c = Core.corrigir(imp.tipos[r.tipo], r.respostas); return { ...c, ...Core.somarEscritas(c.nota, imp.escritas || [], r.escritas) }; };
   function telaNotas() {
     const imps = D.impressoes.slice().reverse(); if (!imps.length) return '<h1>Notas</h1><p class="painel vazio">As notas aparecem aqui depois que você gerar e corrigir uma prova.</p>';
-    const imp = achar('impressoes', notasId) || imps.find(i => resDe(i.id).length) || imps[0]; notasId = imp.id; const rs = resDe(imp.id), cs = rs.map(r => notaAtual(imp, r)), n = imp.questoes.length;
+    const imp = achar('impressoes', notasId) || imps.find(i => resDe(i.id).length) || imps[0]; notasId = imp.id; const rs = resDe(imp.id), cs = rs.map(r => notaAtual(imp, r)), n = imp.questoes.length, esc = imp.escritas || [], prontas = cs.filter(c => !c.pendentes);
     const falta = alunosDe(imp).filter(a => !rs.some(r => r.alunoId === a.id));
     return `<h1>Notas</h1><div class="painel linha"><label class="cresce">Prova<select id="sel-notas">${opc(imps.map(i => [i.id, `${i.cab.titulo}${i.turma ? ' · ' + i.turma : ''} · ${new Date(i.criada).toLocaleDateString('pt-BR')} (${i.id})`]), imp.id)}</select></label><button data-a="excel" ${rs.length ? '' : 'disabled'}>Baixar planilha Excel</button></div>
-      ${rs.length ? `<div class="painel"><p><b>Média ${num(Math.round(cs.reduce((a, c) => a + c.nota, 0) / rs.length * 100) / 100)}</b> · ${rs.length} corrigidas${falta.length ? ` · faltam ${falta.length}: ${e(falta.map(a => a.nome).join(', '))}` : ''}</p><div class="rolar"><table class="dados"><tr><th>Nº</th><th>Aluno(a)</th><th>Tipo</th><th>Acertos</th><th>Nota</th><th></th></tr>${rs.map((r, i) => `<tr><td>${e(r.num)}</td><td>${e(r.nome || 'Sem nome')}</td><td>${imp.tipos[r.tipo].letra}</td><td class="n">${cs[i].acertos} de ${n}</td><td class="n"><b>${num(cs[i].nota)}</b></td><td><button class="mini sec" data-a="rever" data-id="${e(r.id)}">Rever</button> <button class="mini perigo" data-a="apagar-res" data-id="${e(r.id)}">Apagar</button></td></tr>`).join('')}</table></div></div>
-      <div class="painel"><h2>Acertos por questão</h2><p class="nota">Numeração do tipo A.</p><div class="rolar"><table class="dados"><tr><th>Questão</th><th>Acertos</th><th>Resposta certa</th><th>Mais marcada entre os erros</th><th>Enunciado</th></tr>${imp.questoes.map((q, k) => { const c = cs.filter(x => x.porOriginal[k].certo).length, er = {}; cs.forEach(x => { const o = x.porOriginal[k]; if (!o.certo && o.marcada >= 0) er[o.marcada] = (er[o.marcada] || 0) + 1; }); const m = Object.entries(er).sort((a, b) => b[1] - a[1])[0];
+      ${rs.length ? `<div class="painel"><p><b>Média ${prontas.length ? num(Math.round(prontas.reduce((a, c) => a + c.nota, 0) / prontas.length * 100) / 100) : '-'}</b> · ${prontas.length} ${prontas.length === 1 ? 'nota completa' : 'notas completas'}${prontas.length < rs.length ? ` · <span class="aviso">${rs.length - prontas.length} sem os pontos das escritas</span>` : ''}${falta.length ? ` · faltam ${falta.length}: ${e(falta.map(a => a.nome).join(', '))}` : ''}</p><div class="rolar"><table class="dados"><tr><th>Nº</th><th>Aluno(a)</th><th>Tipo</th><th>Acertos</th>${esc.map((q, k) => `<th>Q${n + k + 1} escrita (até ${num(q.valor)})</th>`).join('')}<th>Nota</th><th></th></tr>${rs.map((r, i) => `<tr><td>${e(r.num)}</td><td>${e(r.nome || 'Sem nome')}</td><td>${imp.tipos[r.tipo].letra}</td><td class="n">${cs[i].acertos} de ${n}</td>${esc.map((q, k) => `<td><input style="width:80px" inputmode="decimal" data-pontos="${e(r.id)}" data-k="${k}" value="${(r.escritas || [])[k] == null ? '' : num(r.escritas[k])}" aria-label="Pontos de ${e(r.nome || 'sem nome')} na questão ${n + k + 1}"></td>`).join('')}<td class="n"><b>${num(cs[i].nota)}</b>${cs[i].pendentes ? ' <span class="aviso">parcial</span>' : ''}</td><td><button class="mini sec" data-a="rever" data-id="${e(r.id)}">Rever</button> <button class="mini perigo" data-a="apagar-res" data-id="${e(r.id)}">Apagar</button></td></tr>`).join('')}</table></div></div>
+      <div class="painel" ${n ? '' : 'hidden'}><h2>Acertos por questão</h2><p class="nota">Numeração do tipo A.</p><div class="rolar"><table class="dados"><tr><th>Questão</th><th>Acertos</th><th>Resposta certa</th><th>Mais marcada entre os erros</th><th>Enunciado</th></tr>${imp.questoes.map((q, k) => { const c = cs.filter(x => x.porOriginal[k].certo).length, er = {}; cs.forEach(x => { const o = x.porOriginal[k]; if (!o.certo && o.marcada >= 0) er[o.marcada] = (er[o.marcada] || 0) + 1; }); const m = Object.entries(er).sort((a, b) => b[1] - a[1])[0];
         return `<tr><td>${k + 1}</td><td class="n">${Math.round(c / rs.length * 100)}%</td><td>${L[q.correta]}</td><td>${m ? `${L[m[0]]} (${m[1]})` : '-'}</td><td>${e(resumo(q).slice(0, 90))}</td></tr>`; }).join('')}</table></div></div>` : '<p class="painel vazio">Nenhum cartão corrigido ainda. Vá em Corrigir e envie as fotos.</p>'}`;
   }
   function excel() {
-    const imp = achar('impressoes', notasId), rs = resDe(imp.id), cs = rs.map(r => notaAtual(imp, r)), marca = m => m === -1 ? 'branco' : m === -2 ? 'dupla' : L[m];
+    const imp = achar('impressoes', notasId), rs = resDe(imp.id), cs = rs.map(r => notaAtual(imp, r)), esc = imp.escritas || [], marca = m => m === -1 ? 'branco' : m === -2 ? 'dupla' : L[m];
     const wb = XLSX.utils.book_new(), por = (l, n) => { const s = XLSX.utils.aoa_to_sheet(l); s['!cols'] = l[0].map((_, i) => ({ wch: i === 1 ? 34 : 9 })); XLSX.utils.book_append_sheet(wb, s, n); };
-    por([['Nº', 'Aluno(a)', 'Tipo', 'Acertos', 'Nota', ...imp.questoes.map((_, i) => 'Q' + (i + 1))], ...rs.map((r, i) => [r.num, r.nome, imp.tipos[r.tipo].letra, cs[i].acertos, cs[i].nota, ...cs[i].porOriginal.map(o => marca(o.marcada))]), ['', 'Gabarito (ordem do tipo A)', '', '', '', ...imp.questoes.map(q => L[q.correta])]], 'Notas');
+    por([['Nº', 'Aluno(a)', 'Tipo', 'Acertos', 'Nota', ...imp.questoes.map((_, i) => 'Q' + (i + 1)), ...esc.map((_, i) => `Q${imp.questoes.length + i + 1} (escrita)`)], ...rs.map((r, i) => [r.num, r.nome, imp.tipos[r.tipo].letra, cs[i].acertos, cs[i].pendentes ? cs[i].nota + ' (parcial)' : cs[i].nota, ...cs[i].porOriginal.map(o => marca(o.marcada)), ...esc.map((_, k) => (r.escritas || [])[k] == null ? '' : r.escritas[k])]), ['', 'Gabarito (ordem do tipo A)', '', '', '', ...imp.questoes.map(q => L[q.correta])]], 'Notas');
     por([['Questão', 'Enunciado', 'Assunto', '% acerto'], ...imp.questoes.map((q, k) => [k + 1, resumo(q), q.assunto || '', Math.round(cs.filter(c => c.porOriginal[k].certo).length / rs.length * 100)])], 'Questões');
     XLSX.writeFile(wb, `notas-${Core.semAcento(imp.cab.titulo).replace(/[^a-z0-9]+/g, '-')}-${imp.id}.xlsx`);
   }
@@ -316,7 +324,7 @@
   }
   const prova = () => achar('provas', provaId);
   async function salvarProva(p) { await gravar('provas', p); desenhar(); }
-  async function mover(k, d) { const p = prova(); [p.itens[k], p.itens[k + d]] = [p.itens[k + d], p.itens[k]]; await salvarProva(p); }
+  async function mover(k, d) { const p = prova(); [p.itens[k], p.itens[k + d]] = [p.itens[k + d], p.itens[k]]; ordenar(p); await salvarProva(p); }
 
   const ACOES = {
     ir: b => { tela = b.dataset.t; if (tela === 'provas') provaId = null; desenhar(); scrollTo(0, 0); }, fechar, 'ir-config': () => { fechar(); tela = 'config'; desenhar(); },
@@ -347,13 +355,14 @@
       if (itens.some(i => i.questao.gabaritoIncerto) && !confirm('Há questões com gabarito não confirmado. Você já conferiu e quer gerar assim mesmo?')) return;
       const soma = Math.round(itens.reduce((a, i) => a + i.valor, 0) * 100) / 100;
       if (soma !== lerNum(p.cab.valor) && !confirm(`Os valores das questões somam ${num(soma)}, mas o cabeçalho diz ${num(p.cab.valor)}. Gerar assim mesmo?`)) return;
-      const imp = { id: novoId(6), provaId: p.id, criada: Date.now(), cab: { ...p.cab }, op: { ...p.op }, turma: t ? t.nome : '', turmaId: t ? t.id : '', alunos: t ? structuredClone(t.alunos) : null, nAlt: Math.max(...itens.map(i => i.questao.alternativas.length)), questoes: structuredClone(itens.map(i => i.questao)), tipos: Core.gerarTipos(itens, p.op.tipos, { questoes: p.op.embQ, alternativas: p.op.embA }) };
+      const obj = itens.filter(i => !i.questao.escrita);
+      const imp = { id: novoId(6), provaId: p.id, criada: Date.now(), cab: { ...p.cab }, op: { ...p.op }, turma: t ? t.nome : '', turmaId: t ? t.id : '', alunos: t ? structuredClone(t.alunos) : null, nAlt: Math.max(2, ...obj.map(i => i.questao.alternativas.length)), questoes: structuredClone(obj.map(i => i.questao)), escritas: structuredClone(itens.filter(i => i.questao.escrita)), tipos: Core.gerarTipos(obj, p.op.tipos, { questoes: p.op.embQ, alternativas: p.op.embA }) };
       await gravar('impressoes', imp); desenhar(); previa(imp);
     },
     reimprimir: b => previa(achar('impressoes', b.dataset.id)), 'sair-previa': () => { document.body.classList.remove('previa'); $('#impressao').innerHTML = ''; }, imprimir: () => print(),
-    'editar-q': b => editorQuestao(b.dataset.id), colar: janelaColar,
+    'nova-escrita': () => editorQuestao(null, true), 'editar-q': b => editorQuestao(b.dataset.id), colar: janelaColar,
     'apagar-q': async b => { const usos = D.provas.filter(p => p.itens.some(i => i.qid === b.dataset.id)); if (!confirm(usos.length ? `Esta questão está em ${usos.length} prova(s) e vai sair delas. Apagar?` : 'Apagar esta questão?')) return; for (const p of usos) { p.itens = p.itens.filter(i => i.qid !== b.dataset.id); if (!p.valorManual) redividir(p); await gravar('provas', p); } await remover('questoes', b.dataset.id); desenhar(); },
-    'salvar-coladas': async () => { const ok = importadas.filter(q => !q.avisos.length).map(q => ({ id: novoId(), enunciado: q.enunciado, alternativas: q.alternativas, correta: q.correta, disciplina: $('#colar-disc').value, assunto: $('#colar-assunto').value.trim(), fonte: $('#colar-fonte').value.trim(), serie: '', imagens: {} })); await gravar('questoes', ok); fechar(); desenhar(); status(ok.length === 1 ? "Questão salva." : `${ok.length} questões salvas.`); },
+    'salvar-coladas': async () => { const ok = importadas.filter(q => !q.avisos.length).map(q => ({ id: novoId(), enunciado: q.enunciado, alternativas: q.alternativas, correta: q.escrita ? -1 : q.correta, escrita: !!q.escrita, linhas: 8, resposta: '', disciplina: $('#colar-disc').value, assunto: $('#colar-assunto').value.trim(), fonte: $('#colar-fonte').value.trim(), serie: '', imagens: {} })); await gravar('questoes', ok); fechar(); desenhar(); status(ok.length === 1 ? "Questão salva." : `${ok.length} questões salvas.`); },
     'editar-turma': b => editorTurma(b.dataset.id), 'apagar-turma': async b => { if (confirm('Apagar esta turma? As notas já lançadas continuam.')) { await remover('turmas', b.dataset.id); desenhar(); } },
     lancar: () => { const imp = achar('impressoes', $('#manual').value), n = imp.questoes.length; leituras.push({ manual: true, arquivo: 'lançamento à mão', imp: imp.id, tipo: 0, respostas: Array(n).fill(-1), conferir: Array(n).fill(null), alunoId: '', nome: '' }); desenhar(); $('#leituras').lastElementChild.scrollIntoView(); },
     'salvar-leitura': async b => { const l = leituras[+b.dataset.i]; if (!l.alunoId && !l.nome.trim()) return status('Informe o aluno antes de salvar.', true); await salvarLeitura(l); redesenharLeitura(+b.dataset.i); status('Nota salva.'); },
@@ -376,7 +385,9 @@
   document.addEventListener('submit', seguro(async ev => {
     ev.preventDefault(); const f = ev.target, t = f.dataset.f;
     if (t === 'busca') return buscar(f, ev.submitter && ev.submitter.value || 'enem');
-    if (t === 'questao') { const q = lerEditor(); if (q.alternativas.length < 2) return alert('Preencha pelo menos 2 alternativas.'); if (q.correta < 0) return alert('Marque a alternativa correta entre as preenchidas.'); await gravar('questoes', q); fechar(); desenhar(); return status('Questão salva.'); }
+    if (t === 'questao') { const q = lerEditor(); if (!q.enunciado) return alert('Escreva o enunciado.'); if (!q.escrita && q.alternativas.length < 2) return alert('Preencha pelo menos 2 alternativas.'); if (!q.escrita && q.correta < 0) return alert('Marque a alternativa correta entre as preenchidas.'); await gravar('questoes', q);
+      if (vaiPraProva && prova()) { porNaProva(prova(), q.id); await gravar('provas', prova()); }
+      for (const x of D.provas.filter(x => x.itens.some(i => i.qid === q.id))) { ordenar(x); await gravar('provas', x); } fechar(); desenhar(); return status('Questão salva.'); }
     if (t === 'turma') {
       const v = achar('turmas', f.dataset.id), antigos = v ? v.alunos.slice() : [];
       const alunos = f.alunos.value.split('\n').map(n => n.replace(/^\s*\d+\s*[-.)\t]*\s*/, '').trim()).filter(Boolean).map((nome, i) => { const k = antigos.findIndex(a => a.nome === nome); return { id: k >= 0 ? antigos.splice(k, 1)[0].id : novoId(5), num: i + 1, nome }; });
@@ -392,6 +403,13 @@
     if (d.cab) { p.cab[d.cab] = t.value.trim(); if (d.cab === 'valor' && !p.valorManual) redividir(p); await gravar('provas', p); if (d.cab === 'disciplina') F.s.lista = null; if (['disciplina', 'valor', 'titulo'].includes(d.cab)) { const ab = $('details').open; desenhar(); $('details').open = ab; } }
     else if (d.op) { p.op[d.op] = t.type === 'checkbox' ? t.checked : ['tipos', 'colunas', 'fonte'].includes(d.op) ? +t.value : t.value; await gravar('provas', p); }
     else if (d.valor) { p.itens[+d.valor].valor = Math.round(lerNum(t.value) * 100) / 100; p.valorManual = true; await salvarProva(p); }
+    else if (d.pontos) {
+      const r = achar('resultados', d.pontos), imp = achar('impressoes', r.impressaoId), k = +d.k, max = imp.escritas[k].valor, txt = t.value.trim(), v = parseFloat(txt.replace(',', '.'));
+      if (txt && !(v >= 0 && v <= max)) { t.value = (r.escritas || [])[k] == null ? '' : num(r.escritas[k]); return status(`Digite um valor de 0 a ${num(max)}.`, true); }
+      r.escritas = imp.escritas.map((_, i) => i === k ? (txt ? v : null) : (r.escritas || [])[i] ?? null); await gravar('resultados', r);
+      // Espera o foco chegar ao próximo campo, para o Tab continuar funcionando depois do redesenho.
+      setTimeout(() => { const f = document.activeElement, id = f && f.dataset.pontos, kk = f && f.dataset.k; if (tela !== 'notas') return; desenhar(); const x = id && $$('[data-pontos]').find(y => y.dataset.pontos === id && y.dataset.k === kk); if (x) { x.focus(); x.select(); } });
+    }
     else if (d.logo && t.files[0]) { p.cab[d.logo] = cfg[d.logo] = await reduzirImagem(t.files[0], 500); await gravarCfg(); await salvarProva(p); $('details').open = true; }
     else if ('imgQ' in d && t.files[0]) { const k = 'u' + novoId(4); editando.imagens[k] = await reduzirImagem(t.files[0], 1200); $('form[data-f=questao]').enunciado.value += `\n\n![](img:${k})\n\n`; t.value = ''; previaQ(); }
     else if (d.fq === 'disc') { F.q.disc = t.value; $('#lista-q').innerHTML = listaBanco(); }

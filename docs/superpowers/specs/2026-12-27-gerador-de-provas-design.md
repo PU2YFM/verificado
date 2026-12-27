@@ -21,10 +21,11 @@ ensino médio, foco em uma disciplina, cabeçalho com matéria e ano.
 - Gerar uma prova congela questões, ordem e gabarito em uma "impressão" com código próprio.
   Editar a prova depois não afeta cartões já impressos.
 - Cartão: 4 marcas nos cantos + QR (código, tipo, aluno). Em branco, dupla e duvidosa vão para conferência.
-- Até 80 questões objetivas, 2 a 5 alternativas.
+- Até 80 questões objetivas, 2 a 5 alternativas. As escritas ficam fora do cartão, no fim da prova,
+  e o professor lança os pontos em Notas.
 
 ## Fora desta versão
-App de celular, questões dissertativas, correção ao vivo pela câmera.
+App de celular, correção ao vivo pela câmera.
 
 ## Partes
 `js/core.js` (regras puras), `js/omr.js` (leitura do cartão), `js/db.js` (armazenamento), `js/fontes.js` (ENEM), `js/ia.js` (web com IA),

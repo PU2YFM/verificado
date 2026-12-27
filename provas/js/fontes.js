@@ -27,7 +27,8 @@
   }
   async function imagemLocal(url) {
     if (!Core.urlImagemOk(url) || url.startsWith('data:')) return url;
-    const r = await fetch(url); if (!r.ok) throw new Error('imagem');
+    // A cópia em cache veio da tag <img>, sem a permissão de leitura; 'reload' pede outra.
+    const r = await fetch(url, { cache: 'reload' }); if (!r.ok) throw new Error('imagem');
     const b = await r.blob();
     return new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = no; f.readAsDataURL(b); });
   }

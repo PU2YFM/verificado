@@ -34,6 +34,14 @@ test('importa texto com gabarito por questão e no final', () => {
 test('importação avisa o que falta', () => {
   const [r] = C.importarTexto('1. Pergunta\na) x\nb) y'); assert.deepEqual(r.avisos, ['sem gabarito']); assert.equal(r.correta, null);
 });
+test('questões sem alternativas entram como escritas', () => {
+  const r = C.importarTexto('PROVA DE FÍSICA\n\n1) Escolha\na) x\nb) y\nGabarito: A\n\n2) Explique a inércia.\n\n3) Descreva:\n1. a queda\n2. o atrito');
+  assert.deepEqual(r.map(q => !!q.escrita), [false, false, true, true]); assert.ok(r[0].avisos.length); assert.match(r[3].enunciado, /o atrito/);
+});
+test('pontos das escritas somam na nota e faltantes ficam pendentes', () => {
+  const e = [{ valor: 1 }, { valor: 1.5 }];
+  assert.deepEqual(C.somarEscritas(7, e, [0.5, null]), { nota: 7.5, pendentes: 1 }); assert.deepEqual(C.somarEscritas(7, e, [1, 9]), { nota: 9.5, pendentes: 0 }); assert.equal(C.somarEscritas(7, [], undefined).pendentes, 0);
+});
 test('texto é seguro e dinheiro não vira equação', () => {
   const k = { renderToString: t => `[${t}]` };
   assert.equal(C.textoHtml('<img src=x onerror=1>', {}, k), '<p>&lt;img src=x onerror=1&gt;</p>');
